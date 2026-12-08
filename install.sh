@@ -102,7 +102,7 @@ step "4/9  Zabbix Server, Frontend, Agent 2, MariaDB, Apache installieren"
 apt-get install -y -q \
     mariadb-server \
     zabbix-server-mysql zabbix-frontend-php zabbix-apache-conf \
-    zabbix-sql-scripts zabbix-agent2 php-cli
+    zabbix-sql-scripts zabbix-agent2 php-cli fping jq
 systemctl enable --now mariadb >/dev/null
 ok "Pakete installiert"
 
@@ -156,6 +156,8 @@ set_conf "$ZSC" DBHost     localhost
 set_conf "$ZSC" DBName     "$DB_NAME"
 set_conf "$ZSC" DBUser     "$DB_USER"
 set_conf "$ZSC" DBPassword "$DB_PASSWORD"
+FPING_BIN="$(command -v fping || true)"
+[[ -z "$FPING_BIN" ]] || set_conf "$ZSC" FpingLocation "$FPING_BIN"
 chmod 640 "$ZSC"; chown root:zabbix "$ZSC"
 ok "Server-Konfiguration gesetzt"
 
@@ -256,3 +258,10 @@ echo    "  Passwort       : ${ADMIN_PASSWORD:-(unverändert)}"
 echo    "  Zugangsdaten   : ${CRED_FILE}  (nur root lesbar)"
 echo    "  Log            : ${LOG}"
 echo
+
+# ---------- Hosts aus hosts.conf eintragen ----------
+if [[ -f "$SCRIPT_DIR/hosts.conf" && -x "$SCRIPT_DIR/add-hosts.sh" && "$ADMIN_PASSWORD" != "" ]]; then
+    step "Hosts aus hosts.conf im Frontend anlegen"
+    sleep 5   # Frontend/API kurz Zeit geben
+    ADMIN_PASSWORD="$ADMIN_PASSWORD" "$SCRIPT_DIR/add-hosts.sh" || warn "add-hosts.sh fehlgeschlagen – später manuell starten: ./add-hosts.sh"
+fi

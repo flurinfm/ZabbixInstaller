@@ -42,15 +42,36 @@ Zugangsdaten später nochmal anzeigen: `cat /root/zabbix-credentials.txt`
 | `ADMIN_LANG` | `de_DE` | Sprache des Admin-Users |
 | `OPEN_FIREWALL` | `yes` | Ports 80/10051 in ufw öffnen (falls aktiv) |
 
-## Weitere VMs überwachen (nur Agent)
+## Netz (ÜK)
 
-Auf der zu überwachenden Debian-13-VM:
+| Host | IP | Typ in `hosts.conf` |
+|---|---|---|
+| DNS-01 | 192.168.10.10 | linux |
+| DNS-02 | 192.168.10.11 | linux |
+| DHCP-01 | 192.168.10.15 | linux |
+| file-01 | 192.168.10.20 | linux |
+| web-01 | 192.168.10.25 | linux |
+| **mon-01** (Zabbix-Server) | 192.168.10.30 | – |
+| firewall | 192.168.10.254 | ping |
+
+`install.sh` legt diese Hosts am Schluss automatisch im Frontend an (Gruppe *ÜK Server*, Templates *Linux by Zabbix agent* + *ICMP Ping*). Wenn Zabbix schon installiert ist, auf mon-01 einfach:
 
 ```bash
-./install-agent.sh <IP-des-Zabbix-Servers> [Hostname]
+cd ZabbixInstaller && git pull && ./add-hosts.sh
 ```
 
-Danach im Frontend unter *Datenerfassung → Hosts → Host erstellen* den Host mit Agent-Interface (Port 10050) und Template **Linux by Zabbix agent** anlegen.
+Ist ein Server Windows statt Linux, in `hosts.conf` den Typ auf `windows` ändern.
+
+## Weitere VMs überwachen (Agent)
+
+Auf jeder zu überwachenden Linux-VM (DNS-01, DNS-02, …) – ohne Repo:
+
+```bash
+su -
+wget -qO- https://raw.githubusercontent.com/flurinfm/ZabbixInstaller/main/install-agent.sh | bash -s -- 192.168.10.30 DNS-01
+```
+
+Den Namen (`DNS-01`) jeweils so wählen wie in `hosts.conf`.
 
 ## Fehlersuche
 
